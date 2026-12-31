@@ -345,7 +345,7 @@ function ferir(m,n){m.hp-=n;fx.push({x:m.x,y:m.y,n,t:Date.now()});
  if(m.t=='N')log('O necromante caiu. A Fenda de Malakor se abriu!');if(m.t=='M')log('Malakor foi derrotado. A fenda se cala.');salvar()}
 function atacar(m,extra=0){m.alerta=1;if(!m.manso)gastar('dano');if(h.buff)extra+=4;extra+=bonus('dano');const b=mod(h.a[C().at]),r=d(20),total=r+b+2+(h.nv>4?1:0);
  if(r==1||(r<20&&total<m.ca))return log('d20 '+r+' (total '+total+'): você errou '+m.n+'.');
- const n=Math.max(1,d(C().dado)+(r==20?d(C().dado):0)+b+extra);log('d20 '+r+' (total '+total+'): '+n+' de dano em '+m.n+'.');ferir(m,n)}
+ const n=Math.max(1,dadoDoGolpe(C().dado)+(r==20?dadoDoGolpe(C().dado):0)+b+extra);log('d20 '+r+' (total '+total+'): '+n+' de dano em '+m.n+'.');ferir(m,n)}
 function habilidade(){if(h.exp==VILA)return log('A vila é um lugar seguro: nada de combate aqui.');if(h.cd>0)return;const c=h.classe;
  if(c=='Bárbaro'||c=='Druida'){h.buff=7;if(c=='Druida')h.hp=Math.min(max(),h.hp+d(8)+h.nv);log(c=='Druida'?'Você assume a forma de urso!':'Você entra em fúria!')}
  else if(c=='Bardo'){const perto=ms.filter(m=>dist(m)<=4&&visivel(m));if(!perto.length)return log('Nenhum inimigo ao alcance.');perto.forEach(m=>m.dorme=m.t=='M'||m.t=='N'?2:5);log('A canção faz os inimigos adormecerem.')}
@@ -429,25 +429,39 @@ Feiticeiro:{cats:[],extras:['adaga','dardo','funda','bordao','besta_leve']},Mago
 const podeArma=(classe,i)=>!i.arma||!!(PROF[classe]&&(PROF[classe].cats.includes(i.arma)||PROF[classe].extras?.includes(i.prof)));
 // Guarda na mochila armas que a classe não pode usar (personagens já salvos).
 function revisarArmas(p){const tirou=[];for(const s of['maoP','maoS']){const k=p.eq?.[s];if(k&&ITENS[k]&&!podeArma(p.classe,ITENS[k])){p.inv.push(k);delete p.eq[s];tirou.push(ITENS[k].n)}}return tirou}
+// ===== ARMAS DO FERREIRO (planilha do autor) =====
+// id:[nome, preço (po), dado, tipo de dano, duas mãos?, dado usando as duas mãos, ícone, visual 3D]
+const DO_FERREIRO={machado_batalha:['Machado de batalha',10,[1,8],'cortante',0,[1,10],'🪓',[.55,.18]],mangual:['Mangual',10,[1,8],'contundente',0,0,'⛓️',[.5,.14]],glaive:['Glaive',20,[1,10],'cortante',1,0,'🔱',[1,.1]],machado_grande:['Machado grande',30,[1,12],'cortante',1,0,'🪓',[.8,.26]],
+montante:['Espada grande',50,[2,6],'cortante',1,0,'⚔️',[1,.13]],alabarda:['Alabarda',20,[1,10],'cortante',1,0,'🔱',[1.05,.14]],lanca_cavalaria:['Lança de cavalaria',10,[1,12],'perfurante',1,0,'🔱',[1.15,.07]],espada_longa:['Espada longa',15,[1,8],'cortante',0,[1,10],'⚔️',[.68,.08]],
+malho:['Malho',10,[2,6],'contundente',1,0,'🔨',[.75,.22]],estrela:['Estrela da manhã',15,[1,8],'perfurante',0,0,'🌟',[.5,.16]],pique:['Pique',5,[1,10],'perfurante',1,0,'🔱',[1.2,.05]],rapieira:['Rapieira',25,[1,8],'perfurante',0,0,'🤺',[.7,.04]],cimitarra:['Cimitarra',25,[1,6],'cortante',0,0,'🗡️',[.55,.1],1],
+espada_curta:['Espada curta',10,[1,6],'perfurante',0,0,'🗡️',[.45,.07],1],tridente:['Tridente',5,[1,6],'perfurante',0,[1,8],'🔱',[.9,.14]],picareta:['Picareta de guerra',5,[1,8],'perfurante',0,0,'⛏️',[.55,.2]],martelo_guerra:['Martelo de guerra',15,[1,8],'contundente',0,[1,10],'🔨',[.55,.18]],chicote:['Chicote',2,[1,4],'cortante',0,0,'➰',[.6,.03]]};
+const dados=([q,f])=>q+'d'+f;
+for(const[id,[n,preco,dado,tipo,duas,dado2,,,leve]]of Object.entries(DO_FERREIRO)){ARMAS[id]=[n,'marcial',0,preco];
+ ITENS[id]={n,v:Math.floor(preco/2),slots:leve?['maoP','maoS']:['maoP'],arma:'marcial',prof:id,dano:0,dado,dado2,leve,duas,txt:dados(dado)+' '+tipo+(dado2?' ('+dados(dado2)+' com duas mãos)':'')}}
+const PRECOS_FERREIRO=Object.fromEntries(Object.entries(DO_FERREIRO).map(([k,a])=>[k,a[1]]));
+// Dados de um golpe: os da arma equipada; sem ela, o dado da classe.
+function dadoDoGolpe(classeDado){const p=ITENS[h.eq?.maoP],s=ITENS[h.eq?.maoS];
+ const rolar=([q,f])=>{let t=0;while(q--)t+=d(f);return t};
+ return(p?.dado?rolar(!h.eq.maoS&&p.dado2||p.dado):d(classeDado))+(s?.dado?rolar(s.dado):0)}
 const SAQUE={r:['presa',.6,'botas',.2],g:['adaga',.35,'couro',.25,'luvas',.2,'cinto',.2],e:['osso',.6,'escudo',.2,'elmo',.2,'malha',.2],N:['runa',1,'anel',1,'mascara',1],i:['cristal',.4,'manto',.3,'pingente',.2],x:['cristal',.5,'placas',.25,'montante',.25,'perneiras',.3,'bracadeiras',.3],M:['coroa',1]};
 const bonus=k=>Object.values(h.eq||{}).reduce((t,i)=>t+(ITENS[i]?.[k]||0),0);
-const efeito=i=>[i.dano?'+'+i.dano+' dano':'',i.ca?'+'+i.ca+' CA':'',i.duas?'duas mãos':'',i.leve?'leve':''].filter(Boolean).join(', ')||'vale '+i.v+' ouro';
+const efeito=i=>[i.txt||'',i.dano?'+'+i.dano+' dano':'',i.ca?'+'+i.ca+' CA':'',i.duas?'duas mãos':'',i.leve?'leve':''].filter(Boolean).join(', ')||'vale '+i.v+' ouro';
 function saque(t){const l=SAQUE[t]||[];h.inv||=[];for(let j=0;j<l.length;j+=2)if(Math.random()<l[j+1]){if(h.inv.length>=16){log('Mochila cheia: '+ITENS[l[j]].n+' ficou no chão.');continue}h.inv.push(l[j]);log('Você pegou: '+ITENS[l[j]].n+'.')}}
 // ===== FORJA: INICIO (regras, sem interface) =====
 const FORJA={durMax:30,chanceDesgaste:.2,consertoPorPonto:.01,multTipo:{arma:1.2,armadura:1,escudo:1,acessório:.8},
-loja:{...Object.fromEntries(Object.entries(ARMAS).map(([k,a])=>[k,a[3]])),elmo:50,couro:60,escudo:80,bracadeiras:50,malha:140},
+loja:{...PRECOS_FERREIRO,elmo:50,couro:60,escudo:80,bracadeiras:50,malha:140},
 melhoria:{arma:[[40],[90,'osso'],[180,'cristal']],armadura:[[40],[90,'osso']],escudo:[[40],[90,'osso']]},
 tempera:{ouro:120,material:'cristal'},missao:'19,4',protegidos:['coroa'],mochila:16};
 // O estado de cada peça fica na própria chave: base~melhoria~têmpera~desgaste.
 const partes=k=>{const[base,m=0,t=0,g=0]=String(k).split('~');return{base,m:+m,t:+t,g:+g}};
 const chaveItem=({base,m,t,g})=>m||t||g?[base,m,t,g].join('~'):base;
-const temDur=b=>!!(ITENS[b]?.dano||ITENS[b]?.ca);
-const tipoDe=b=>{const i=ITENS[b];return i.escudo?'escudo':i.arm?'armadura':i.dano&&i.slots?.includes('maoP')?'arma':i.slots?'acessório':'material'};
+const temDur=b=>!!(ITENS[b]?.dano||ITENS[b]?.dado||ITENS[b]?.ca);
+const tipoDe=b=>{const i=ITENS[b];return i.escudo?'escudo':i.arm?'armadura':(i.dano||i.dado)&&i.slots?.includes('maoP')?'arma':i.slots?'acessório':'material'};
 function item(k){if(ITENS[k])return ITENS[k];const p=partes(k),b=ITENS[p.base];if(!b)return null;
  const quebrado=p.g>=FORJA.durMax,campo=tipoDe(p.base)=='arma'?'dano':'ca';
  const n=b.n+(p.m?' +'+p.m:'')+(p.t?' temperado':'')+(quebrado?' [quebrado]':p.g?' ['+(FORJA.durMax-p.g)+'/'+FORJA.durMax+']':'');
  const i={...b,n,v:Math.max(1,Math.round((b.v+p.m*25+p.t*60)*(1-p.g/FORJA.durMax/2)))};
- if(p.m||p.t)i[campo]=(b[campo]||0)+p.m+p.t;if(quebrado){i.dano=0;i.ca=0}
+ if(p.m||p.t)i[campo]=(b[campo]||0)+p.m+p.t;if(quebrado){i.dano=0;i.ca=0;i.dado=i.dado2=null}
  return ITENS[k]=i}
 function preparar(p){p.inv=(p.inv||[]).filter(item);p.eq=Object.fromEntries(Object.entries(p.eq||{}).filter(([,k])=>item(k)))}
 const pecas=p=>[...Object.entries(p.eq).map(([s,k])=>({onde:'eq',s,k})),...p.inv.map((k,i)=>({onde:'inv',s:i,k}))];
@@ -480,7 +494,7 @@ function proposta(p,acao,r){
   aplicar(){p.ouro-=ouro;trocar(p,r,k);if(mat)p.inv.splice(p.inv.indexOf(mat),1)}}}
 // Desgaste: uma peça equipada perde 1 ponto de durabilidade.
 function desgastar(p,campo,sorte=Math.random()){if(sorte>=FORJA.chanceDesgaste)return null;
- const l=Object.entries(p.eq).filter(([,k])=>{const q=partes(k);return ITENS[q.base]?.[campo]&&q.g<FORJA.durMax});if(!l.length)return null;
+ const l=Object.entries(p.eq).filter(([,k])=>{const q=partes(k);return(ITENS[q.base]?.[campo]||campo=='dano'&&ITENS[q.base]?.dado)&&q.g<FORJA.durMax});if(!l.length)return null;
  const[s,k]=l[Math.floor(sorte/FORJA.chanceDesgaste*l.length)],q=partes(k);q.g++;trocar(p,{onde:'eq',s},chaveItem(q));return q.g==FORJA.durMax?item(p.eq[s]).n:null}
 // ===== FORJA: FIM =====
 // Interface: usa a janela de conversa dos NPCs.
@@ -631,7 +645,7 @@ const abrirGrimorio=a=>{$('grim').hidden=!a;if(a)grimorio()};
 $('abrirg').onclick=()=>abrirGrimorio(true);$('fecharg').onclick=()=>abrirGrimorio(false);
 addEventListener('keydown',e=>{if(!ativo||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='m')abrirGrimorio($('grim').hidden);if(k=='escape')abrirGrimorio(false)});
 let visto='';
-const ICONES={clava:'🏏',dardo:'🎯',azagaia:'🔱',maca:'🔨',bordao:'🦯',foice:'🌙',funda:'🪃',lanca:'🔱',arco_curto:'🏹',besta_leve:'🏹',besta_mao:'🏹',cimitarra:'🗡️',espada_curta:'🗡️',espada_longa:'⚔️',rapieira:'🤺',presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',montante:'🔱',escudo:'🛡️',coroa:'👑'};
+const ICONES={...Object.fromEntries(Object.entries(DO_FERREIRO).map(([k,a])=>[k,a[6]])),clava:'🏏',dardo:'🎯',azagaia:'🔱',maca:'🔨',bordao:'🦯',foice:'🌙',funda:'🪃',lanca:'🔱',arco_curto:'🏹',besta_leve:'🏹',besta_mao:'🏹',cimitarra:'🗡️',espada_curta:'🗡️',espada_longa:'⚔️',rapieira:'🤺',presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',montante:'🔱',escudo:'🛡️',coroa:'👑'};
 let sel=null;
 function inventario(){migrar();const agora=JSON.stringify([h.nome,h.inv,h.eq,h.pocoes,h.ouro,sel]);if(agora==visto)return;visto=agora;
  const bt=(a,i,t,s='')=>'<button data-a="'+a+'" data-i="'+i+'" data-s="'+s+'">'+t+'</button>';
@@ -853,7 +867,7 @@ function vestir(g){const sig=JSON.stringify(h.eq||{});if(g.userData.eq===sig)ret
  for(const[s,x]of[['anel1',.36],['anel2',-.36]])if(base(s))p('#ffd35a',x,.36,.08,.05,.05,.05,cubo,1);
  for(const[s,x]of[['maoP',.39],['maoS',-.39]]){const b=base(s);if(!b)continue;const q=partes(h.eq[s]),luz=q.m||q.t?1:0;
   if(b=='escudo'){p('#8a2f2a',x*1.1,.52,.14,.08,.5,.4);p('#d8b25a',x*1.22,.52,.14,.04,.14,.14);continue}
-  const[comp,larg,cor]={adaga:[.34,.06,'#d9dee8'],runa:[.68,.09,'#7fe0ff'],montante:[1,.13,'#c9ced8'],clava:[.4,.13,'#8a5a30'],maca:[.45,.14,'#9aa1ad'],bordao:[.95,.06,'#8a5a30'],lanca:[1,.05,'#c9ced8'],azagaia:[.8,.04,'#c9ced8'],dardo:[.22,.04,'#c9ced8'],funda:[.2,.04,'#a0754a'],foice:[.35,.1,'#d9dee8'],arco_curto:[.7,.05,'#a0754a'],besta_leve:[.35,.2,'#8a5a30'],besta_mao:[.22,.16,'#8a5a30'],espada_curta:[.45,.07,'#d9dee8'],espada_longa:[.68,.08,'#d9dee8'],rapieira:[.7,.04,'#e8edf5'],cimitarra:[.55,.1,'#d9dee8']}[b]||[.5,.07,'#d9dee8'];
+  const[comp,larg,cor]={adaga:[.34,.06,'#d9dee8'],runa:[.68,.09,'#7fe0ff'],clava:[.4,.13,'#8a5a30'],maca:[.45,.14,'#9aa1ad'],bordao:[.95,.06,'#8a5a30'],lanca:[1,.05,'#c9ced8'],azagaia:[.8,.04,'#c9ced8'],dardo:[.22,.04,'#c9ced8'],funda:[.2,.04,'#a0754a'],foice:[.35,.1,'#d9dee8'],arco_curto:[.7,.05,'#a0754a'],besta_leve:[.35,.2,'#8a5a30'],besta_mao:[.22,.16,'#8a5a30'],espada_curta:[.45,.07,'#d9dee8'],espada_longa:[.68,.08,'#d9dee8'],rapieira:[.7,.04,'#e8edf5'],cimitarra:[.55,.1,'#d9dee8']}[b]||[...(DO_FERREIRO[b]?.[7]||[.5,.07]),'#d9dee8'];
   p('#4a2f1a',x,.38,.16,.06,.16,.06);p('#c9a45a',x,.47,.16,.2,.05,.07);p(cor,x,.49+comp/2,.16,larg,comp,.03,cubo,luz||b=='runa'?1:0)}}
 // Retrato do inventário: o mesmo modelo, girando devagar.
 let R2,cena2,cam2,copia,copiaSig;
