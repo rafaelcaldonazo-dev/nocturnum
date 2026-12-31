@@ -85,6 +85,19 @@ main:has(#jogo[style*=grid]){max-width:none;padding:6px}
 .resumo label{display:block;margin:10px 0 4px}.linha{display:flex}.linha input{flex:1;min-width:0}
 #iniciar{width:100%;margin:12px 0 0;padding:12px;font:600 22px 'Grenze Gotisch',serif;background:linear-gradient(#b8862e,#7a5415);color:#fff6da;border:2px outset #d8a93f}
 @media(max-width:720px){.forja-heroi{grid-template-columns:1fr}}
+#npc.forja>.p{max-width:700px;background:linear-gradient(#2b221b,#15110e);border:5px ridge #9a6b3f}
+#npc.forja #npcnome{font:600 26px 'Grenze Gotisch',serif;color:#f0b96a;margin:0}
+#npc.forja #loja{display:flex;flex-wrap:wrap;gap:4px}#npc.forja #loja>p{width:100%;margin:6px 0;color:#f0cf7a}
+#npc.forja #loja>button.serv{flex:1;width:auto;text-align:center;margin:0}#loja>.serv[aria-pressed=true]{background:#7a4b1c}
+.filtros{width:100%;display:flex;flex-wrap:wrap;gap:4px}#loja .filtros button{flex:1;width:auto;text-align:center;margin:0;font-size:13px;border-radius:14px}#loja .filtros [aria-pressed=true]{background:#d8a93f;color:#1c1408}
+.vitrine{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:6px}
+#loja .carta{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;width:100%;margin:0;padding:8px;background:radial-gradient(#3d3025,#1b1511);border:2px solid #8a6436;border-radius:8px}
+#loja .carta:hover{border-color:#ffd98a}.carta span{font-size:36px;line-height:1.1}.carta b{color:#ffe2b0;line-height:1.15}.carta em{font-style:normal;font-size:13px}.carta small{font-size:11px;color:#8fe0a0}.carta strong{margin-top:auto;color:#ffd35a}
+#loja .carta.nao{border-color:#5a4a44}.carta.nao small{color:#e08a80}.carta.nao span{filter:grayscale(1)}.carta.caro strong{color:#e08a80}
+.destaque{width:100%;text-align:center;font-size:64px}
+.carta u{display:block;width:90%;height:8px;background:#0c0907;border-radius:4px;overflow:hidden}.carta s{display:block;height:100%;background:linear-gradient(90deg,#c0462f,#e0a53a)}
+.carta .estrelas{color:#ffd35a!important;font-size:15px}.carta em b{color:#8fe0a0}.carta .motivo{color:#e08a80!important}#loja .carta.usando{box-shadow:inset 0 0 0 1px #4fa3e0}
+#npc.forja #loja>button:not(.serv):not(.carta){flex:1;width:auto;text-align:center}
 </style>
 </head>
 <body>
@@ -498,24 +511,55 @@ function desgastar(p,campo,sorte=Math.random()){if(sorte>=FORJA.chanceDesgaste)r
  const[s,k]=l[Math.floor(sorte/FORJA.chanceDesgaste*l.length)],q=partes(k);q.g++;trocar(p,{onde:'eq',s},chaveItem(q));return q.g==FORJA.durMax?item(p.eq[s]).n:null}
 // ===== FORJA: FIM =====
 // Interface: usa a janela de conversa dos NPCs.
-function forja(servico,msg=''){const l=$('loja');l.textContent='';
+// Cartões de Consertar, Vender, Melhorar e Têmpera.
+const AJUDA={consertar:'Peças gastas perdem o bônus quando a durabilidade chega a zero.',vender:'Só compro o que está na mochila. A venda não tem volta.',melhorar:'Armas vão até +3; armadura de corpo e escudo, até +2.',temperar:'+1 permanente, uma única vez em cada peça.'};
+function cartoes(l,servico,lista,pedir){const dica=document.createElement('p');dica.textContent=AJUDA[servico];l.append(dica);
+ const g=document.createElement('div');g.className='vitrine';
+ for(const x of lista){const i=item(x.k),q=partes(x.k),o=proposta(h,servico,x),b=document.createElement('button'),resta=FORJA.durMax-q.g;
+  const campo=tipoDe(q.base)=='arma'?'DANO':'CA';let info='',preco='';
+  if(servico=='consertar'){info='<u><s style="width:'+resta/FORJA.durMax*100+'%"></s></u><small>Durabilidade '+resta+'/'+FORJA.durMax+'</small>';preco='🪙 '+custoConserto(x.k)}
+  else if(servico=='vender')preco='🪙 '+i.v;
+  else{const regra=FORJA.melhoria[tipoDe(q.base)],max=servico=='melhorar'?q.m>=regra.length:q.t;
+   if(servico=='melhorar')info='<small class="estrelas">'+'★'.repeat(q.m)+'☆'.repeat(Math.max(0,regra.length-q.m))+'</small>';
+   if(max){info+='<small>'+(servico=='melhorar'?'No limite':'Já temperada')+'</small>'}
+   else{const[ouro,mat]=servico=='melhorar'?regra[q.m]:[FORJA.tempera.ouro,FORJA.tempera.material],atual=i[campo.toLowerCase()]||0;
+    info+='<em>'+campo+' +'+atual+' ➜ <b>+'+(atual+1)+'</b></em>';preco='🪙 '+ouro+(mat?' · '+ICONES[mat]+' '+ITENS[mat].n:'')}}
+  b.className='carta'+(o.erro?' nao':'')+(x.onde=='eq'?' usando':'');
+  b.innerHTML='<span>'+(ICONES[q.base]||'📦')+'</span><b>'+i.n+'</b>'+(x.onde=='eq'?'<small>Equipado</small>':'')+'<small>'+efeito(i)+'</small>'+info+(preco?'<strong>'+preco+'</strong>':'')+(o.erro?'<small class="motivo">'+o.erro+'</small>':'');
+  b.onclick=()=>pedir(servico,x);g.append(b)}
+ if(lista.length)l.append(g)}
+// Vitrine da ferreira: cartões com filtro.
+let filtro='todas';
+function vitrine(l,pedir){const posso=k=>{const i=item(k),t=i.arm||(i.escudo&&'escudo');return podeArma(h.classe,i)&&(!t||TREINO[h.classe].includes(t))};
+ const fil=document.createElement('div');fil.className='filtros';
+ for(const[id,t]of[['todas','Tudo'],['uma','Uma mão'],['duas','Duas mãos'],['protecao','Proteção'],['minhas','Posso usar']]){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',filtro==id);b.onclick=()=>{filtro=id;forja('comprar')};fil.append(b)}
+ const g=document.createElement('div');g.className='vitrine';
+ const testes={todas:()=>true,uma:k=>item(k).arma&&!item(k).duas,duas:k=>item(k).arma&&item(k).duas,protecao:k=>!item(k).arma,minhas:posso};
+ for(const[k,v]of Object.entries(FORJA.loja).filter(([k])=>testes[filtro](k))){const i=item(k),ok=posso(k),b=document.createElement('button');
+  b.className='carta'+(ok?'':' nao')+(h.ouro<v?' caro':'');b.title=i.arma?'Proficiência: '+Object.keys(PROF).filter(c=>podeArma(c,i)).join(', '):i.n;
+  b.innerHTML='<span>'+(ICONES[k]||'📦')+'</span><b>'+i.n+'</b><em>'+(i.dado?dados(i.dado)+(i.dado2?' / '+dados(i.dado2):'')+' '+i.txt.split(' ')[1]:efeito(i))+'</em><small>'+(ok?'✔ Você pode usar':'✖ Sem proficiência')+(i.duas?' · 2 mãos':'')+'</small><strong>🪙 '+v+'</strong>';
+  b.onclick=()=>pedir('comprar',k);g.append(b)}
+ if(!g.children.length)g.textContent='Nada neste filtro.';
+ l.append(fil,g)}
+function forja(servico,msg=''){$('npc').classList.add('forja');const l=$('loja');l.textContent='';
  $('npcnome').textContent='Dagna, a ferreira';$('npcfala').textContent=msg||'O que vai ser hoje?';
  const bt=(t,f,on)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(on)b.setAttribute('aria-pressed','true'),b.style.borderStyle='inset';l.append(b);return b};
  const linha=t=>{const d_=document.createElement('p');d_.textContent=t;l.append(d_)};
- for(const[id,t]of[['consertar','Consertar'],['comprar','Comprar'],['vender','Vender'],['melhorar','Melhorar'],['temperar','Têmpera']])bt(t,()=>forja(id),id==servico);
+ for(const[id,t]of[['consertar','Consertar'],['comprar','Comprar'],['vender','Vender'],['melhorar','Melhorar'],['temperar','Têmpera']])bt(t,()=>forja(id),id==servico).className='serv';
  linha('Seu ouro: '+h.ouro);
  const pedir=(acao,r)=>{const o=proposta(h,acao,r);if(o.erro)return forja(servico,o.erro);
   l.textContent='';$('npcfala').textContent=o.texto;
+  const alvo_=typeof r=='string'?r:r&&partes(r.k).base,ic=document.createElement('div');ic.className='destaque';ic.textContent=alvo_?ICONES[alvo_]||'📦':'🔨';l.append(ic);
   bt('Confirmar',e=>{e.target.disabled=true;const n=proposta(h,acao,r);if(n.erro)return forja(servico,n.erro);n.aplicar();hud();forja(servico,'Feito! Negócio concluído.')});
   bt('Cancelar',()=>forja(servico)).focus()};
  const req=k=>{const i=item(k),t=i.arm||(i.escudo&&'escudo');if(i.arma)return' · arma '+i.arma+' · proficiência: '+Object.keys(PROF).filter(c=>podeArma(c,i)).join(', ');return t?' · requer treino: '+Object.keys(TREINO).filter(c=>TREINO[c].includes(t)).join(', '):''};
- if(servico=='comprar')for(const[k,v]of Object.entries(FORJA.loja))bt(item(k).n+' · '+tipoDe(k)+' · '+efeito(item(k))+req(k)+' · '+v+' ouro',()=>pedir('comprar',k));
+ if(servico=='comprar')vitrine(l,pedir);
  else if(servico){let lista=pecas(h).filter(x=>item(x.k).slots);
   if(servico=='consertar'){lista=lista.filter(x=>partes(x.k).g);if(lista.length)bt('Consertar tudo',()=>pedir('consertartudo'))}
   if(servico=='vender')lista=lista.filter(x=>x.onde=='inv');
   if(servico=='melhorar'||servico=='temperar')lista=lista.filter(x=>FORJA.melhoria[tipoDe(partes(x.k).base)]);
   if(!lista.length)linha('Nenhum item disponível para este serviço.');
-  for(const x of lista){const i=item(x.k);bt(i.n+(x.onde=='eq'?' (equipado)':'')+' · '+tipoDe(partes(x.k).base)+' · '+efeito(i)+(servico=='consertar'?' · '+custoConserto(x.k)+' ouro':servico=='vender'?' · '+i.v+' ouro':''),()=>pedir(servico,x))}}
+  cartoes(l,servico,lista,pedir)}
  $('npc').hidden=false;if(!servico)l.querySelector('button').focus()}
 function gastar(campo){const quebrou=desgastar(h,campo);if(quebrou)log(quebrou+': sem bônus até consertar com a ferreira.')}
 addEventListener('keydown',e=>{if(e.key=='Escape')$('npc').hidden=true});
@@ -530,7 +574,7 @@ addEventListener('keydown',e=>{if(!ativo||/INPUT|SELECT/.test(e.target.tagName))
 // VILA: zona segura (sem monstros). NPCs são letras no mapa.
 const VILA=2,NPCS={E:{n:'Tobias, o taverneiro',cor:'#a0522d',fala:'Bem-vindo à Caneca da Lua!',venda:{pocao:18}},A:{n:'Anciã Morwen',cor:'#7b5ea7',fala:'Aqui ninguém fere ninguém. O portão sul leva ao vale; o necromante está no nordeste. O portão norte leva à floresta de treino, e o portal da praça, à Fenda. A estrada leste entra na Floresta Escura, onde há Goblins.'},B:{n:'Bruno, o mercador',cor:'#b9822f',fala:'Poções frescas!',venda:{pocao:20}},C:{n:'Irmã Celeste',cor:'#e8e2cc',fala:'Descanse. Suas feridas estão curadas.',cura:1},D:{n:'Dagna, a ferreira',cor:'#8c4a3a',fala:'Aço bom salva vidas.',venda:{adaga:30,elmo:50,couro:60,escudo:80}}};
 let npcs=[];
-function falar(p){if(p.c=='D')return forja();if(p.cura){h.hp=max();hud()}
+function falar(p){$('npc').classList.remove('forja');if(p.c=='D')return forja();if(p.cura){h.hp=max();hud()}
  $('npcnome').textContent=p.n;$('npcfala').textContent=p.fala;const l=$('loja');l.textContent='';
  for(const[k,v] of Object.entries(p.venda||{})){const b=document.createElement('button');b.textContent=(k=='pocao'?'Poção de cura':ITENS[k].n)+' · '+v+' ouro';
   b.onclick=()=>{if(h.ouro<v)return $('npcfala').textContent='Você não tem ouro suficiente.';if(k!='pocao'&&h.inv.length>=16)return $('npcfala').textContent='Sua mochila está cheia.';h.ouro-=v;if(k=='pocao')h.pocoes++;else h.inv.push(k);$('npcfala').textContent='Negócio fechado.';hud()};l.append(b)}
@@ -645,7 +689,7 @@ const abrirGrimorio=a=>{$('grim').hidden=!a;if(a)grimorio()};
 $('abrirg').onclick=()=>abrirGrimorio(true);$('fecharg').onclick=()=>abrirGrimorio(false);
 addEventListener('keydown',e=>{if(!ativo||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='m')abrirGrimorio($('grim').hidden);if(k=='escape')abrirGrimorio(false)});
 let visto='';
-const ICONES={...Object.fromEntries(Object.entries(DO_FERREIRO).map(([k,a])=>[k,a[6]])),clava:'🏏',dardo:'🎯',azagaia:'🔱',maca:'🔨',bordao:'🦯',foice:'🌙',funda:'🪃',lanca:'🔱',arco_curto:'🏹',besta_leve:'🏹',besta_mao:'🏹',cimitarra:'🗡️',espada_curta:'🗡️',espada_longa:'⚔️',rapieira:'🤺',presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',montante:'🔱',escudo:'🛡️',coroa:'👑'};
+const ICONES={...Object.fromEntries(Object.entries(DO_FERREIRO).map(([k,a])=>[k,a[6]])),clava:'🏏',dardo:'🎯',azagaia:'🔱',maca:'🔨',bordao:'🦯',foice:'🌙',funda:'🪃',lanca:'🔱',arco_curto:'🏹',besta_leve:'🏹',besta_mao:'🏹',cimitarra:'🗡️',espada_curta:'🗡️',espada_longa:'⚔️',rapieira:'🤺',presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',escudo:'🛡️',coroa:'👑'};
 let sel=null;
 function inventario(){migrar();const agora=JSON.stringify([h.nome,h.inv,h.eq,h.pocoes,h.ouro,sel]);if(agora==visto)return;visto=agora;
  const bt=(a,i,t,s='')=>'<button data-a="'+a+'" data-i="'+i+'" data-s="'+s+'">'+t+'</button>';
