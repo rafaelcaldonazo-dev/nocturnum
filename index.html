@@ -484,7 +484,7 @@ setInterval(()=>{if(!ativo||!h)return;const mc=$('mini'),lw=M[0].length*8,lh=M.l
  $('local').textContent=EXPANSOES[h.exp].nome;
  M.forEach((l,y)=>[...l].forEach((c,x)=>ponto(x,y,c=='T'?(f?'#14101c':'#17301d'):c=='~'?(f?'#2fae84':'#2c5c91'):c=='u'?'#2f5a34':c=='Q'?'#ff3df0':c=='P'?'#00e5ff':c=='H'?'#b0563f':c==':'?'#a59c8a':c=='K'?'#e0a040':c=='_'?'#7a5534':c=='F'?'#6fc3ff':(f?'#4a3b5e':'#5d8a4c'))));
  npcs.forEach(n=>ponto(n.x,n.y,'#ffd35a',6));guardas.forEach(n=>ponto(n.x,n.y,'#3b6bff',6));ms.forEach(m=>m.manso?ponto(m.x,m.y,'#ffffff',4):'NM'.includes(m.t)?ponto(m.x,m.y,'#d35bff',9):ponto(m.x,m.y,'#ff4b3e',6));
- ponto(h.x,h.y,'#000',9);ponto(h.x,h.y,Date.now()%800<500?'#fff':'#7fe0a8',7)},200);
+ outros.forEach(o=>ponto(o.x,o.y,'#8fd0ff',7));ponto(h.x,h.y,'#000',9);ponto(h.x,h.y,Date.now()%800<500?'#fff':'#7fe0a8',7)},200);
 // ===== CONJURAÇÃO: efeitos PROVISÓRIOS do Nocturnum (não são as regras de D&D) =====
 const TIPOS={
 area:'Trovoada;Onda Trovejante;Mãos Flamejantes;Leque Cromático;Braços de Hadar;Despedaçar;Nuvem de Adagas;Bola de Fogo;Bola de Fogo Controlável;Relâmpago;Guardiões Espirituais;Fome de Hadar;Chuva de Bolas de Neve de Snilloc;Tempestade de Gelo;Cone de Frio;Névoa Mortal;Praga de Insetos;Coluna de Chamas;Barreira de Lâminas;Círculo da Morte;Tempestade de Fogo;Chuva de Meteoros;Meteoros Momentâneos de Melf;Tempestade da Vingança;Terremoto;Tremor de Terra;Explosão Solar;Nuvem Incendiária;Maremoto;Tsunami;Nevasca;Erupção de Terra;Esfera Flamejante;Esfera Cáustica;Esfera Tempestuosa;Esfera Congelante de Otiluke;Evaporação de Abi-Dalzim;Onda Destrutiva;Saraivada de Espinhos;Conjurar Rajada;Conjurar Saraivada;Rajada Prismática;Corrente de Relâmpagos;Espirro Ácido;Rompante de Espadas;Queimadura de Aganazzar;Convocar Relâmpagos;Controlar Chamas;Criar Fogueira',
@@ -650,6 +650,15 @@ $('lsenha').onkeydown=e=>{if(e.key=='Enter')$('logar').click()};
 $('iniciar').onclick=()=>{const n=$('nome').value.trim(),erro=n.length<3?'Escolha um nome com 3 caracteres ou mais, ou peça uma sugestão.':mesmo(n)?'O nome do personagem deve ser diferente do nome de usuário.':meus().some(x=>x.nome.toLocaleLowerCase()==n.toLocaleLowerCase())?'Você já tem um personagem com esse nome.':'';$('avisonome').textContent=erro;if(!erro){comecar();salvar()}};
 $('novo').onclick=()=>{abrirGrimorio(false);mochila(false);$('npc').hidden=true;ativo=false;$('jogo').style.display='none';$('criar').style.display='block';listar()};
 
+// ONLINE: só quando a página vem do nosso servidor.
+// Cole aqui o endereço do servidor, ex.: 'wss://seu-servico.onrender.com/ws'
+const SERVIDOR='';
+let outros=[],rede=null;
+function conectar(){try{rede=new WebSocket(SERVIDOR||location.origin.replace(/^http/,'ws')+'/ws')}catch(e){return}
+ rede.onopen=()=>{if(ativo)log('Conectado: outros jogadores aparecem no mesmo mapa.')};
+ rede.onmessage=e=>{try{outros=JSON.parse(e.data)}catch(x){}};rede.onclose=()=>{outros=[];setTimeout(conectar,3000)}}
+if(SERVIDOR||(/^https?:/.test(location.protocol)&&!location.hostname.endsWith('github.io')))conectar();
+setInterval(()=>{if(rede?.readyState!=1)return;rede.send(JSON.stringify(ativo&&h?{n:h.nome,c:h.classe,a:h.exp,x:h.x,y:h.y}:{sair:1}));if(!ativo)outros=[]},200);
 // Visão 3D. Sem WebGL, o jogo continua em 2D.
 (()=>{if(!window.THREE)return;const T=THREE;let R;try{R=new T.WebGLRenderer({antialias:true})}catch(e){return}
 const tela=$('c');tela.classList.add('tres');
@@ -747,6 +756,7 @@ function quadro(){requestAnimationFrame(quadro);if(!ativo||!h)return;if(mapa!==M
   const dx=o.x-g.position.x,dz=o.y-g.position.z;if(Math.abs(dx)+Math.abs(dz)>.05)g.rotation.y=Math.atan2(dx,dz);else if(face)g.rotation.y=Math.atan2(face.x-o.x,face.y-o.y);
   g.position.x+=dx*.2;g.position.z+=dz*.2;g.position.y=Math.abs(dx)+Math.abs(dz)>.05?Math.abs(Math.sin(Date.now()/60))*.08:0;return g};
  const eu=por('eu','h',h.buff&&h.classe=='Druida'?'#7a4f2c':C().cor,h);vestir(eu);retrato(eu);
+ outros.forEach(o=>por('o'+o.id,'p',CLASSES[o.c]?.cor||'#888888',o,null));
  ms.forEach(m=>por(m.id,m.t,m.cor,m,dist(m)<6?h:null));
  npcs.forEach(n=>por('npc'+n.c,'p',n.cor,n,h));
  guardas.forEach(n=>por('g'+n.c,'s',n.cor,n,null));
@@ -763,6 +773,7 @@ function quadro(){requestAnimationFrame(quadro);if(!ativo||!h)return;if(mapa!==M
   texto(h.exp!=VILA?'Portão: Vila':lado?'Portão leste: Floresta Escura':z?'Portão sul: Vale':'Portão norte: Floresta de Treino',x+(l[x+1]=='P'?.5:0),2.3,z+(lado?.5:0),'#9ff5ff')}));
  if(h.exp==2)texto('Portal: Fenda de Malakor',17,1.9,12,'#ff9af0');
  if(h.exp==2)texto('Taberna Caneca da Lua',23.3,2.1,9.6,'#ffcf7a');
+ outros.forEach(o=>texto(o.n+' ('+o.c+')',o.x,1.5,o.y,'#8fd0ff'));
  texto(h.nome,eu.position.x,1.5,eu.position.z,'#7fe0a8');
  fx=fx.filter(f=>Date.now()-f.t<700);fx.forEach(f=>texto('-'+f.n,f.x,1+(Date.now()-f.t)/700,f.y,'#ffd35a'))}
 const raio=new T.Raycaster(),piso=new T.Plane(new T.Vector3(0,1,0),0);

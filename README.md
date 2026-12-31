@@ -1,14 +1,8 @@
-# Nocturnum Exitium
+# Nocturnum com servidor (etapa 1)
+1. Instale o Node.js 18 ou mais novo.
+2. Nesta pasta: `npm install` e depois `npm start`.
+3. Abra http://localhost:3000. Na mesma rede, outros usam http://IP-DO-SEU-COMPUTADOR:3000.
 
-RPG de fantasia para navegador (HTML, JavaScript e Three.js), em um único arquivo.
-
-## Como rodar
-Abra `index.html` no navegador, ou rode `python3 -m http.server` e acesse http://localhost:8000.
-
-## Testes
-    node testar_magias.js
-    node testar_ferreiro.js
-
-## Estado atual
-Protótipo para um jogador. Contas e personagens ficam só no navegador; não há servidor.
-Efeitos das magias são provisórios, próprios do jogo.
+Compartilha: jogadores no mesmo mapa (nome, classe e posição).
+Não compartilha: monstros, combate, itens, contas e progresso (ficam no navegador de cada um).
+Antes de abrir ao público: HTTPS, contas no servidor, banco de dados, validação das regras no servidor e política de privacidade.
