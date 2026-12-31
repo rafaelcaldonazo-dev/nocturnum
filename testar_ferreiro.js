@@ -1,0 +1,22 @@
+// Uso: node testar_ferreiro.js [caminho do index.html]
+const assert=require('assert'),s=require('fs').readFileSync(process.argv[2]||__dirname+'/index.html','utf8');
+const corte=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
+const x=new Function(corte('// EQUIPAMENTOS.','const SAQUE=')+corte('// ===== FORJA: INICIO','// ===== FORJA: FIM')+';return{FORJA,proposta,item,desgastar,preparar,custoConserto}')();
+const novo=(o={})=>({ouro:1000,inv:[],eq:{},mortos:[],...o}),ref=(p,i=0)=>({onde:'inv',s:i,k:p.inv[i]});
+const faz=(p,a,r)=>{const o=x.proposta(p,a,r);assert(!o.erro,o.erro);o.aplicar()};
+let p=novo({ouro:10});assert(x.proposta(p,'comprar','adaga').erro);assert.strictEqual(p.ouro,10);
+p=novo({inv:Array(16).fill('osso')});assert(/cheia/.test(x.proposta(p,'comprar','adaga').erro));
+assert(x.proposta(novo(),'comprar','coroa').erro);
+p=novo();faz(p,'comprar','adaga');assert.deepStrictEqual([p.ouro,p.inv],[970,['adaga']]);
+const r=ref(p);faz(p,'vender',r);assert.deepStrictEqual([p.ouro,p.inv],[985,[]]);assert(x.proposta(p,'vender',r).erro,'venda repetida');
+p=novo({inv:['coroa']});assert(x.proposta(p,'vender',ref(p)).erro);
+p=novo({eq:{maoP:'adaga'}});assert(x.proposta(p,'vender',{onde:'eq',s:'maoP',k:'adaga'}).erro);
+x.desgastar(p,'dano',0);assert.strictEqual(p.eq.maoP,'adaga~0~0~1');assert(x.custoConserto(p.eq.maoP)>0);
+for(let i=0;i<40;i++)x.desgastar(p,'dano',0);assert.strictEqual(x.item(p.eq.maoP).dano,0);
+faz(p,'consertartudo');assert.strictEqual(p.eq.maoP,'adaga');
+p=novo({inv:['adaga','osso','cristal']});faz(p,'melhorar',ref(p));faz(p,'melhorar',ref(p));faz(p,'melhorar',ref(p));
+assert.strictEqual(x.item(p.inv[0]).dano,4);assert.strictEqual(p.ouro,690);assert.strictEqual(p.inv.length,1);assert(/limite/.test(x.proposta(p,'melhorar',ref(p)).erro));
+p=novo({inv:['adaga','cristal']});assert(x.proposta(p,'temperar',ref(p)).erro);p.mortos=['19,4'];faz(p,'temperar',ref(p));assert(x.proposta(p,'temperar',ref(p)).erro);
+p=novo({inv:['adaga~1~0~0','xyz'],eq:{maoP:'nada'}});x.preparar(p);assert.deepStrictEqual([p.inv,p.eq],[['adaga~1~0~0'],{}]);
+assert.strictEqual(JSON.parse(JSON.stringify(p)).inv[0],'adaga~1~0~0');
+console.log('OK: todos os testes do ferreiro passaram.');
