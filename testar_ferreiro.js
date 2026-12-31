@@ -1,5 +1,5 @@
-// Uso: node testar_ferreiro.js [caminho do index.html]
-const assert=require('assert'),s=require('fs').readFileSync(process.argv[2]||__dirname+'/index.html','utf8');
+// Uso: node testar_ferreiro.js [caminho do nocturnum.html]
+const assert=require('assert'),s=require('fs').readFileSync(process.argv[2]||__dirname+'/nocturnum.html','utf8');
 const corte=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
 const x=new Function(corte('// EQUIPAMENTOS.','const SAQUE=')+corte('// ===== FORJA: INICIO','// ===== FORJA: FIM')+';return{FORJA,proposta,item,desgastar,preparar,custoConserto}')();
 const novo=(o={})=>({ouro:1000,inv:[],eq:{},mortos:[],...o}),ref=(p,i=0)=>({onde:'inv',s:i,k:p.inv[i]});
@@ -20,3 +20,14 @@ p=novo({inv:['adaga','cristal']});assert(x.proposta(p,'temperar',ref(p)).erro);p
 p=novo({inv:['adaga~1~0~0','xyz'],eq:{maoP:'nada'}});x.preparar(p);assert.deepStrictEqual([p.inv,p.eq],[['adaga~1~0~0'],{}]);
 assert.strictEqual(JSON.parse(JSON.stringify(p)).inv[0],'adaga~1~0~0');
 console.log('OK: todos os testes do ferreiro passaram.');
+// proficiências por classe
+const y=new Function(corte('// EQUIPAMENTOS.','const SAQUE=')+';return{ITENS,ARMAS,podeArma,motivo,revisarArmas}')();
+const pode=c=>Object.keys(y.ARMAS).filter(k=>y.podeArma(c,y.ITENS[k])).sort().join();
+for(const c of['Mago','Feiticeiro'])assert.strictEqual(pode(c),'adaga,besta_leve,bordao,dardo,funda');
+assert.strictEqual(pode('Druida'),'adaga,azagaia,bordao,cimitarra,clava,dardo,foice,funda,lanca,maca');
+for(const c of['Bárbaro','Guerreiro','Paladino','Patrulheiro'])assert.strictEqual(pode(c).split(',').length,17);
+assert.strictEqual(pode('Clérigo').split(',').length,11);assert.strictEqual(pode('Bruxo'),pode('Clérigo'));
+assert.strictEqual(pode('Monge').split(',').length,12);assert.strictEqual(pode('Bardo').split(',').length,15);assert.strictEqual(pode('Ladino'),pode('Bardo'));
+assert(/proficiência/.test(y.motivo('montante','maoP','Mago',{})));assert(!y.motivo('runa','maoP','Ladino',{}));
+const q={classe:'Mago',inv:[],eq:{maoP:'runa'}};y.revisarArmas(q);assert.deepStrictEqual([q.inv,q.eq],[['runa'],{}]);
+console.log('OK: proficiências de armas conferidas.');
