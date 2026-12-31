@@ -70,6 +70,21 @@ main:has(#jogo[style*=grid]){max-width:none;padding:6px}
 #grim .no.tem{border-color:#d8a93f;background:#3a2d14}#grim .no.marcada{outline:3px solid #7fe0a8}.presa .no{filter:grayscale(1) brightness(.55)}
 #gficha{min-height:92px;text-align:center}
 #abas{display:flex}#abas button{flex:1;margin:0 2px;background:#1b1820}#abas .ativa{background:#6b4a1c;color:#ffe9a8;border-style:inset}
+#criar:not([hidden]){max-width:960px;margin:auto;padding:18px;background:linear-gradient(#252136,#171522);border:4px ridge #7d6a4a}
+.topo{display:flex;justify-content:space-between;align-items:center}#criar h2,#criar h3{font-family:'Grenze Gotisch',serif;color:#f0cf7a;margin:6px 0}#criar h3{font-size:20px}
+.titulo{border-top:2px solid #6e5526;padding-top:12px}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}#lista p{grid-column:1/-1;margin:0}
+#lista button{display:flex;gap:12px;align-items:center;text-align:left;margin:0;padding:12px;background:#2f2a44;border:2px solid #6e5526;border-radius:8px}
+#lista button span{font-size:38px}#lista b{display:block;font-size:19px;color:#f0cf7a}#lista button:hover{border-color:#f0cf7a}
+.forja-heroi{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.opcoes button{margin:0;border:2px solid #524a6b;border-radius:8px;background:#221f31}.opcoes span{display:block;font-size:30px}
+.opcoes button[aria-pressed=true]{border-color:#f0cf7a;background:#4a3a1c;box-shadow:0 0 10px #d8a93f88}
+.resumo{text-align:center;background:#110f19;border:2px inset #6e5526;border-radius:8px;padding:12px}#avatar{font-size:58px}
+#ficha{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ficha div{border:1px solid #524a6b;border-radius:6px;padding:4px}#ficha small,#ficha i{display:block;color:#b9a77c}#ficha b{font-size:24px}
+.resumo label{display:block;margin:10px 0 4px}.linha{display:flex}.linha input{flex:1;min-width:0}
+#iniciar{width:100%;margin:12px 0 0;padding:12px;font:600 22px 'Grenze Gotisch',serif;background:linear-gradient(#b8862e,#7a5415);color:#fff6da;border:2px outset #d8a93f}
+@media(max-width:720px){.forja-heroi{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -100,14 +115,21 @@ main:has(#jogo[style*=grid]){max-width:none;padding:6px}
 <button id="cadastrar">Criar conta</button>
 </section>
 <section id="criar" class="p" hidden>
-
-<div id="lista"></div><button onclick="location.reload()">Sair da conta</button>
-<p>A noite não termina no Vale de Nocturnum. Crie seu herói e derrote o necromante.</p>
-<label>Nome do personagem <input id="nome" maxlength="16" autocomplete="off"></label><button id="sugerir" type="button">Sugerir nome</button>
-<label>Raça <select id="raca"></select></label>
-<label>Classe <select id="classe"></select></label>
-<p id="desc"></p><p id="ficha"></p>
-<button id="rolar">Rolar atributos</button><button id="iniciar">Entrar no vale</button><p id="avisonome" role="alert"></p>
+<header class="topo"><h2>Seus heróis</h2><button onclick="location.reload()">Sair da conta</button></header>
+<div id="lista"></div>
+<h2 class="titulo">Criar novo herói</h2>
+<div class="forja-heroi">
+<div>
+<h3>Raça</h3><div id="racas" class="opcoes"></div>
+<h3>Classe</h3><div id="classes" class="opcoes"></div>
+<select id="raca" hidden></select><select id="classe" hidden></select>
+</div>
+<aside class="resumo">
+<div id="avatar" aria-hidden="true"></div><p id="desc"></p>
+<div id="ficha"></div><button id="rolar">🎲 Rolar atributos</button>
+<label for="nome">Nome do personagem</label><div class="linha"><input id="nome" maxlength="16" autocomplete="off"><button id="sugerir" type="button">Sugerir nome</button></div>
+<button id="iniciar">Começar aventura</button><p id="avisonome" role="alert"></p>
+</aside></div>
 </section>
 <div id="jogo">
 <div>
@@ -277,8 +299,17 @@ let renascer=[],base,h,ms=[],fx=[],ativo=false,espera=0;
 const d=n=>1+Math.random()*n|0,mod=v=>Math.floor((v-10)/2);
 function rolar(){base=A.map(()=>{const r=[d(6),d(6),d(6),d(6)].sort();return r[1]+r[2]+r[3]});ficha()}
 function atrs(){return base.map((v,i)=>v+RACAS[$('raca').value][i])}
-function ficha(){$('ficha').textContent=atrs().map((v,i)=>A[i]+' '+v).join('   ')}
+// ===== TELA DE SELEÇÃO =====
+const IC_CLASSE={Bárbaro:'🪓',Bardo:'🎻',Bruxo:'👁️',Clérigo:'✨',Druida:'🌿',Feiticeiro:'🔥',Guerreiro:'⚔️',Ladino:'🗡️',Mago:'🔮',Monge:'👊',Paladino:'🛡️',Patrulheiro:'🏹'};
+const IC_RACA={Humano:'🧑',Elfo:'🧝',Anão:'🧔',Halfling:'🧑‍🌾',Meio_Orc:'👹'};
+function ficha(){$('ficha').innerHTML=atrs().map((v,i)=>'<div><small>'+A[i]+'</small><b>'+v+'</b><i>'+(mod(v)<0?'':'+')+mod(v)+'</i></div>').join('');escolhas()}
+function escolhas(){for(const[sel,cx,ic]of[['raca','racas',IC_RACA],['classe','classes',IC_CLASSE]])for(const b of $(cx).children){b.setAttribute('aria-pressed',b.dataset.v==$(sel).value)}
+ $('avatar').textContent=IC_RACA[$('raca').value]+IC_CLASSE[$('classe').value]}
+function montarEscolhas(){for(const[sel,cx,ic]of[['raca','racas',IC_RACA],['classe','classes',IC_CLASSE]]){$(cx).textContent='';for(const o of $(sel).options){const b=document.createElement('button');b.type='button';b.dataset.v=o.value;b.innerHTML='<span>'+ic[o.value]+'</span>'+o.text;
+ b.onclick=()=>{$(sel).value=o.value;$(sel).onchange();ficha()};$(cx).append(b)}}}
+
 for(const [s,o] of [['raca',RACAS],['classe',CLASSES]])for(const k in o)$(s).add(new Option(k.replace('_','-'),k));
+montarEscolhas();
 $('classe').onchange=()=>$('desc').textContent=CLASSES[$('classe').value].desc;$('classe').onchange();$('raca').onchange=ficha;$('rolar').onclick=rolar;rolar();
 function log(t){const p=document.createElement('div');p.textContent=t;$('log').append(p);$('log').scrollTop=1e9}
 const C=()=>CLASSES[h.classe],max=()=>Math.max(6,C().dv+mod(h.a[2]))+(h.nv-1)*Math.max(1,C().dv/2+1+mod(h.a[2]));
@@ -287,14 +318,14 @@ const gravar=c=>{try{localStorage.setItem('nocturnum_contas',JSON.stringify(c))}
 const chave=()=>usuario.toLocaleLowerCase(),meus=()=>contas()[chave()]?.personagens||[];
 const salvar=()=>{if(!usuario||!h)return;const c=contas(),u=c[chave()]||={usuario,personagens:[]},i=u.personagens.findIndex(x=>x.nome==h.nome);if(i<0)u.personagens.push(h);else u.personagens[i]=h;gravar(c)};
 function listar(){const l=$('lista');l.textContent='';const t=document.createElement('p');t.textContent=meus().length?'Personagens de '+usuario+':':usuario+', você ainda não tem personagens.';l.append(t);
- for(const x of meus()){const b=document.createElement('button');b.textContent='Jogar com '+x.nome+' ('+x.raca.replace('_','-')+' '+x.classe+', nível '+x.nv+')';b.onclick=()=>{x.exp=VILA;comecar(x)};l.append(b)}}
+ for(const x of meus()){const b=document.createElement('button');b.innerHTML='<span>'+IC_CLASSE[x.classe]+'</span><div><b></b>'+x.raca.replace('_','-')+' '+x.classe+'<br>Nível '+x.nv+' · Jogar ▶</div>';b.querySelector('b').textContent=x.nome;b.onclick=()=>{x.exp=VILA;comecar(x)};l.append(b)}}
 function comecar(salvo){
  if(salvo)h=salvo;else{h={nome:$('nome').value.trim()||'Aventureiro',raca:$('raca').value,classe:$('classe').value,a:atrs(),nv:1,xp:0,pocoes:3,ouro:0,mortos:[],exp:2};h.hp=max();}
  h.exp=h.exp||0;M=EXPANSOES[h.exp].mapa;const pre=h.exp?h.exp+':':'';
  anims=[];renascer=[];npcs=[];guardas=h.exp==2?criarGuardas():[];M.forEach((l,y)=>[...l].forEach((c,x)=>{if(NPCS[c])npcs.push({...NPCS[c],c,x,y})}));
  ms=[];M.forEach((l,y)=>[...l].forEach((c,x)=>{if(c=='@'){h.x=x;h.y=y}const id=pre+x+','+y;if(MONSTROS[c]&&!(h.volta?.[id]>Date.now()))ms.push(nascer(c,id,x,y))}));
-  preparar(h);h.cd=0;ativo=true;$('criar').style.display='none';$('jogo').style.display='grid';$('log').textContent='';
- log('Bem-vindo, '+h.nome+'. Você está em: '+EXPANSOES[h.exp].nome+'.');hud();desenhar();
+  preparar(h);const guardadas=revisarArmas(h);h.cd=0;ativo=true;$('criar').style.display='none';$('jogo').style.display='grid';$('log').textContent='';
+ if(guardadas.length)setTimeout(()=>log('Sem proficiência, foi para a mochila: '+guardadas.join(', ')+'.'));log('Bem-vindo, '+h.nome+'. Você está em: '+EXPANSOES[h.exp].nome+'.');hud();desenhar();
 }
 const TEMPO_INIMIGO=60,TEMPO_CHEFE=600;
 const nascer=(c,id,x,y)=>({...MONSTROS[c],t:c,id,x,y,max:MONSTROS[c].hp,...(h.exp==4?{vigia:1,ox:x,dir:1,ronda:(x+y)%2==0}:{})});
@@ -380,15 +411,31 @@ function maos(eq){const p=ITENS[eq.maoP],s=ITENS[eq.maoS];
 function motivo(k,slot,classe,eq){const i=ITENS[k];
  if(!i?.slots?.includes(slot))return'Esse item não cabe em '+SLOTS[slot]+'.';
  if(i.arm&&!TREINO[classe].includes(i.arm))return classe+' não tem treinamento em armadura '+i.arm+'.';
+ if(!podeArma(classe,i))return classe+' não tem proficiência com '+i.n+'.';
  if(i.escudo&&!TREINO[classe].includes('escudo'))return classe+' não tem treinamento com escudo.';
  return maos({...eq,[slot]:k})}
+// ===== ARMAS E PROFICIÊNCIAS (lista do autor) =====
+// id: [nome, categoria, bônus de dano, preço na ferreira, propriedades]
+const ARMAS={clava:['Clava','simples',1,10,{leve:1}],adaga:['Adaga','simples',1,30,{leve:1}],dardo:['Dardo','simples',1,10],azagaia:['Azagaia','simples',2,25],maca:['Maça','simples',2,30],bordao:['Bordão','simples',1,15],foice:['Foice','simples',1,20,{leve:1}],funda:['Funda','simples',1,8],lanca:['Lança','simples',2,30],arco_curto:['Arco curto','simples',2,50,{duas:1}],besta_leve:['Besta leve','simples',2,60,{duas:1}],
+cimitarra:['Cimitarra','marcial',2,55,{leve:1}],espada_curta:['Espada curta','marcial',2,50,{leve:1}],espada_longa:['Espada longa','marcial',3,90],rapieira:['Rapieira','marcial',3,90],besta_mao:['Besta de mão','marcial',2,75,{leve:1}],montante:['Montante','marcial',4,180,{duas:1}]};
+for(const[id,[n,arma,dano,preco,extra]]of Object.entries(ARMAS))ITENS[id]={v:Math.floor(preco/2),slots:extra?.leve?['maoP','maoS']:['maoP'],...ITENS[id],n:ITENS[id]?.n||n,dano:ITENS[id]?.dano||dano,arma,prof:id,...extra};
+Object.assign(ITENS.runa,{arma:'marcial',prof:'espada_longa'});
+const COMUNS=['besta_mao','espada_longa','rapieira','espada_curta'];
+// cats = categorias inteiras; extras = armas específicas além das categorias
+const PROF={Bárbaro:{cats:['simples','marcial']},Guerreiro:{cats:['simples','marcial']},Paladino:{cats:['simples','marcial']},Patrulheiro:{cats:['simples','marcial']},
+Bardo:{cats:['simples'],extras:COMUNS},Ladino:{cats:['simples'],extras:COMUNS},Clérigo:{cats:['simples']},Bruxo:{cats:['simples']},Monge:{cats:['simples'],extras:['espada_curta']},
+Druida:{cats:[],extras:['clava','adaga','dardo','azagaia','maca','bordao','cimitarra','foice','funda','lanca']},
+Feiticeiro:{cats:[],extras:['adaga','dardo','funda','bordao','besta_leve']},Mago:{cats:[],extras:['adaga','dardo','funda','bordao','besta_leve']}};
+const podeArma=(classe,i)=>!i.arma||!!(PROF[classe]&&(PROF[classe].cats.includes(i.arma)||PROF[classe].extras?.includes(i.prof)));
+// Guarda na mochila armas que a classe não pode usar (personagens já salvos).
+function revisarArmas(p){const tirou=[];for(const s of['maoP','maoS']){const k=p.eq?.[s];if(k&&ITENS[k]&&!podeArma(p.classe,ITENS[k])){p.inv.push(k);delete p.eq[s];tirou.push(ITENS[k].n)}}return tirou}
 const SAQUE={r:['presa',.6,'botas',.2],g:['adaga',.35,'couro',.25,'luvas',.2,'cinto',.2],e:['osso',.6,'escudo',.2,'elmo',.2,'malha',.2],N:['runa',1,'anel',1,'mascara',1],i:['cristal',.4,'manto',.3,'pingente',.2],x:['cristal',.5,'placas',.25,'montante',.25,'perneiras',.3,'bracadeiras',.3],M:['coroa',1]};
 const bonus=k=>Object.values(h.eq||{}).reduce((t,i)=>t+(ITENS[i]?.[k]||0),0);
 const efeito=i=>[i.dano?'+'+i.dano+' dano':'',i.ca?'+'+i.ca+' CA':'',i.duas?'duas mãos':'',i.leve?'leve':''].filter(Boolean).join(', ')||'vale '+i.v+' ouro';
 function saque(t){const l=SAQUE[t]||[];h.inv||=[];for(let j=0;j<l.length;j+=2)if(Math.random()<l[j+1]){if(h.inv.length>=16){log('Mochila cheia: '+ITENS[l[j]].n+' ficou no chão.');continue}h.inv.push(l[j]);log('Você pegou: '+ITENS[l[j]].n+'.')}}
 // ===== FORJA: INICIO (regras, sem interface) =====
 const FORJA={durMax:30,chanceDesgaste:.2,consertoPorPonto:.01,multTipo:{arma:1.2,armadura:1,escudo:1,acessório:.8},
-loja:{adaga:30,elmo:50,couro:60,escudo:80,bracadeiras:50,malha:140,montante:180},
+loja:{...Object.fromEntries(Object.entries(ARMAS).map(([k,a])=>[k,a[3]])),elmo:50,couro:60,escudo:80,bracadeiras:50,malha:140},
 melhoria:{arma:[[40],[90,'osso'],[180,'cristal']],armadura:[[40],[90,'osso']],escudo:[[40],[90,'osso']]},
 tempera:{ouro:120,material:'cristal'},missao:'19,4',protegidos:['coroa'],mochila:16};
 // O estado de cada peça fica na própria chave: base~melhoria~têmpera~desgaste.
@@ -447,7 +494,7 @@ function forja(servico,msg=''){const l=$('loja');l.textContent='';
   l.textContent='';$('npcfala').textContent=o.texto;
   bt('Confirmar',e=>{e.target.disabled=true;const n=proposta(h,acao,r);if(n.erro)return forja(servico,n.erro);n.aplicar();hud();forja(servico,'Feito! Negócio concluído.')});
   bt('Cancelar',()=>forja(servico)).focus()};
- const req=k=>{const i=item(k),t=i.arm||(i.escudo&&'escudo');return t?' · requer treino: '+Object.keys(TREINO).filter(c=>TREINO[c].includes(t)).join(', '):''};
+ const req=k=>{const i=item(k),t=i.arm||(i.escudo&&'escudo');if(i.arma)return' · arma '+i.arma+' · proficiência: '+Object.keys(PROF).filter(c=>podeArma(c,i)).join(', ');return t?' · requer treino: '+Object.keys(TREINO).filter(c=>TREINO[c].includes(t)).join(', '):''};
  if(servico=='comprar')for(const[k,v]of Object.entries(FORJA.loja))bt(item(k).n+' · '+tipoDe(k)+' · '+efeito(item(k))+req(k)+' · '+v+' ouro',()=>pedir('comprar',k));
  else if(servico){let lista=pecas(h).filter(x=>item(x.k).slots);
   if(servico=='consertar'){lista=lista.filter(x=>partes(x.k).g);if(lista.length)bt('Consertar tudo',()=>pedir('consertartudo'))}
@@ -584,7 +631,7 @@ const abrirGrimorio=a=>{$('grim').hidden=!a;if(a)grimorio()};
 $('abrirg').onclick=()=>abrirGrimorio(true);$('fecharg').onclick=()=>abrirGrimorio(false);
 addEventListener('keydown',e=>{if(!ativo||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='m')abrirGrimorio($('grim').hidden);if(k=='escape')abrirGrimorio(false)});
 let visto='';
-const ICONES={presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',montante:'🔱',escudo:'🛡️',coroa:'👑'};
+const ICONES={clava:'🏏',dardo:'🎯',azagaia:'🔱',maca:'🔨',bordao:'🦯',foice:'🌙',funda:'🪃',lanca:'🔱',arco_curto:'🏹',besta_leve:'🏹',besta_mao:'🏹',cimitarra:'🗡️',espada_curta:'🗡️',espada_longa:'⚔️',rapieira:'🤺',presa:'🦷',osso:'🦴',cristal:'💎',elmo:'🪖',mascara:'🎭',pingente:'📿',couro:'🥋',malha:'⛓️',placas:'🦺',manto:'🧥',bracadeiras:'💪',luvas:'🧤',cinto:'➰',perneiras:'👖',botas:'🥾',anel:'💍',adaga:'🗡️',runa:'⚔️',montante:'🔱',escudo:'🛡️',coroa:'👑'};
 let sel=null;
 function inventario(){migrar();const agora=JSON.stringify([h.nome,h.inv,h.eq,h.pocoes,h.ouro,sel]);if(agora==visto)return;visto=agora;
  const bt=(a,i,t,s='')=>'<button data-a="'+a+'" data-i="'+i+'" data-s="'+s+'">'+t+'</button>';
@@ -662,7 +709,7 @@ function conectar(){try{rede=new WebSocket(SERVIDOR||location.origin.replace(/^h
  rede.onopen=()=>{if(ativo)log('Conectado: outros jogadores aparecem no mesmo mapa.')};
  rede.onmessage=e=>{try{outros=JSON.parse(e.data)}catch(x){}};rede.onclose=()=>{outros=[];setTimeout(conectar,3000)}}
 if(SERVIDOR||(/^https?:/.test(location.protocol)&&!location.hostname.endsWith('github.io')))conectar();
-setInterval(()=>{if(rede?.readyState!=1)return;rede.send(JSON.stringify(ativo&&h?{n:h.nome,c:h.classe,a:h.exp,x:h.x,y:h.y}:{sair:1}));if(!ativo)outros=[]},200);
+setInterval(()=>{if(rede?.readyState!=1)return;rede.send(JSON.stringify(ativo&&h?{n:h.nome,c:h.classe,r:h.raca,a:h.exp,x:h.x,y:h.y}:{sair:1}));if(!ativo)outros=[]},200);
 // Visão 3D. Sem WebGL, o jogo continua em 2D.
 (()=>{if(!window.THREE)return;const T=THREE;let R;try{R=new T.WebGLRenderer({antialias:true})}catch(e){return}
 const tela=$('c');tela.classList.add('tres');
@@ -753,14 +800,16 @@ function criar(t,cor){const g=new T.Group();
 const v=new T.Vector3(),x2d=tela.getContext('2d');
 function texto(t,x,y,z,c){v.set(x,y,z).project(cam);x2d.fillStyle=c;const a=(v.x+1)*tela.width/2,b=(1-v.y)*tela.height/2;x2d.strokeText(t,a,b);x2d.fillText(t,a,b);return[a,b]}
 desenhar=()=>{};
+// Raças pequenas ficam menores que os NPCs e as demais raças.
+const tamanho=r=>({Anão:.75,Halfling:.62})[r]||1;
 function quadro(){requestAnimationFrame(quadro);if(!ativo||!h)return;if(mapa!==M)montar();ajustar();
  const vivos=new Set();
  const por=(chave,t,cor,o,face)=>{vivos.add(chave);let g=bonecos.get(chave);if(g&&g.userData.cor!=cor){cena.remove(g);g=null}
   if(!g){g=criar(t,cor);g.userData.cor=cor;g.position.set(o.x,0,o.y);bonecos.set(chave,g)}
   const dx=o.x-g.position.x,dz=o.y-g.position.z;if(Math.abs(dx)+Math.abs(dz)>.05)g.rotation.y=Math.atan2(dx,dz);else if(face)g.rotation.y=Math.atan2(face.x-o.x,face.y-o.y);
   g.position.x+=dx*.2;g.position.z+=dz*.2;g.position.y=Math.abs(dx)+Math.abs(dz)>.05?Math.abs(Math.sin(Date.now()/60))*.08:0;return g};
- const eu=por('eu','h',h.buff&&h.classe=='Druida'?'#7a4f2c':C().cor,h);vestir(eu);retrato(eu);
- outros.forEach(o=>por('o'+o.id,'p',CLASSES[o.c]?.cor||'#888888',o,null));
+ const eu=por('eu','h',h.buff&&h.classe=='Druida'?'#7a4f2c':C().cor,h);eu.scale.setScalar(tamanho(h.raca));vestir(eu);retrato(eu);
+ outros.forEach(o=>por('o'+o.id,'p',CLASSES[o.c]?.cor||'#888888',o,null).scale.setScalar(tamanho(o.r)));
  ms.forEach(m=>por(m.id,m.t,m.cor,m,dist(m)<6?h:null));
  npcs.forEach(n=>por('npc'+n.c,'p',n.cor,n,h));
  guardas.forEach(n=>por('g'+n.c,'s',n.cor,n,null));
@@ -777,8 +826,8 @@ function quadro(){requestAnimationFrame(quadro);if(!ativo||!h)return;if(mapa!==M
   texto(h.exp!=VILA?'Portão: Vila':lado?'Portão leste: Floresta Escura':z?'Portão sul: Vale':'Portão norte: Floresta de Treino',x+(l[x+1]=='P'?.5:0),2.3,z+(lado?.5:0),'#9ff5ff')}));
  if(h.exp==2)texto('Portal: Fenda de Malakor',17,1.9,12,'#ff9af0');
  if(h.exp==2)texto('Taberna Caneca da Lua',23.3,2.1,9.6,'#ffcf7a');
- outros.forEach(o=>texto(o.n+' ('+o.c+')',o.x,1.5,o.y,'#8fd0ff'));
- texto(h.nome,eu.position.x,1.5,eu.position.z,'#7fe0a8');
+ outros.forEach(o=>texto(o.n+' ('+o.c+')',o.x,1.5*tamanho(o.r),o.y,'#8fd0ff'));
+ texto(h.nome,eu.position.x,1.5*tamanho(h.raca),eu.position.z,'#7fe0a8');
  fx=fx.filter(f=>Date.now()-f.t<700);fx.forEach(f=>texto('-'+f.n,f.x,1+(Date.now()-f.t)/700,f.y,'#ffd35a'))}
 const raio=new T.Raycaster(),piso=new T.Plane(new T.Vector3(0,1,0),0);
 tela.onclick=e=>{const r=tela.getBoundingClientRect();raio.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
@@ -804,7 +853,7 @@ function vestir(g){const sig=JSON.stringify(h.eq||{});if(g.userData.eq===sig)ret
  for(const[s,x]of[['anel1',.36],['anel2',-.36]])if(base(s))p('#ffd35a',x,.36,.08,.05,.05,.05,cubo,1);
  for(const[s,x]of[['maoP',.39],['maoS',-.39]]){const b=base(s);if(!b)continue;const q=partes(h.eq[s]),luz=q.m||q.t?1:0;
   if(b=='escudo'){p('#8a2f2a',x*1.1,.52,.14,.08,.5,.4);p('#d8b25a',x*1.22,.52,.14,.04,.14,.14);continue}
-  const[comp,larg,cor]={adaga:[.34,.06,'#d9dee8'],runa:[.68,.09,'#7fe0ff'],montante:[1,.13,'#c9ced8']}[b]||[.5,.07,'#d9dee8'];
+  const[comp,larg,cor]={adaga:[.34,.06,'#d9dee8'],runa:[.68,.09,'#7fe0ff'],montante:[1,.13,'#c9ced8'],clava:[.4,.13,'#8a5a30'],maca:[.45,.14,'#9aa1ad'],bordao:[.95,.06,'#8a5a30'],lanca:[1,.05,'#c9ced8'],azagaia:[.8,.04,'#c9ced8'],dardo:[.22,.04,'#c9ced8'],funda:[.2,.04,'#a0754a'],foice:[.35,.1,'#d9dee8'],arco_curto:[.7,.05,'#a0754a'],besta_leve:[.35,.2,'#8a5a30'],besta_mao:[.22,.16,'#8a5a30'],espada_curta:[.45,.07,'#d9dee8'],espada_longa:[.68,.08,'#d9dee8'],rapieira:[.7,.04,'#e8edf5'],cimitarra:[.55,.1,'#d9dee8']}[b]||[.5,.07,'#d9dee8'];
   p('#4a2f1a',x,.38,.16,.06,.16,.06);p('#c9a45a',x,.47,.16,.2,.05,.07);p(cor,x,.49+comp/2,.16,larg,comp,.03,cubo,luz||b=='runa'?1:0)}}
 // Retrato do inventário: o mesmo modelo, girando devagar.
 let R2,cena2,cam2,copia,copiaSig;

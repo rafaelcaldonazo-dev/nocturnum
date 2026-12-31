@@ -10,7 +10,7 @@ wss.on('connection',ws=>{if(wss.clients.size>MAXIMO)return ws.close(1013,'Servid
  ws.id=proximo++;ws.vivo=true;let ultimo=0;ws.on('pong',()=>ws.vivo=true);ws.on('error',()=>{});
  ws.on('message',d=>{if(Date.now()-ultimo<80)return;ultimo=Date.now();let m;try{m=JSON.parse(d)}catch(e){return}
   if(m===null||m.sair){ws.j=null;return}
-  if(![m.a,m.x,m.y].every(inteiro)||!texto(m.n))return;ws.j={id:ws.id,n:texto(m.n),c:texto(m.c),a:m.a,x:m.x,y:m.y}})});
+  if(![m.a,m.x,m.y].every(inteiro)||!texto(m.n))return;ws.j={id:ws.id,n:texto(m.n),c:texto(m.c),r:texto(m.r),a:m.a,x:m.x,y:m.y}})});
 setInterval(()=>{const todos=[...wss.clients].filter(c=>c.j);
  for(const c of todos)if(c.readyState==1)c.send(JSON.stringify(todos.filter(o=>o!=c&&o.j.a==c.j.a).map(o=>o.j)))},200);
 setInterval(()=>{for(const c of wss.clients){if(!c.vivo){c.terminate();continue}c.vivo=false;c.ping()}},15000);
