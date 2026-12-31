@@ -88,7 +88,8 @@ main:has(#jogo[style*=grid]){max-width:none;padding:6px}
 <label>Usuário<input id="user" maxlength="20" autocomplete="off"></label>
 <label>E-mail<input id="email" type="email" autocomplete="off"></label>
 <label>Data de nascimento<input id="nasc" type="date"></label>
-<label>Senha (8+, com maiúscula, minúscula, número e símbolo)<input id="senha" type="password" autocomplete="new-password"></label>
+<p id="regrasenha" style="grid-column:1/-1;margin:0">A senha deve conter no mínimo <b>8 caracteres</b>, com <b>letra maiúscula</b>, <b>letra minúscula</b>, <b>número</b> e <b>caractere especial</b> (ex.: ! @ # $).</p>
+<label>Senha<input id="senha" type="password" autocomplete="new-password"></label>
 <label>Repita a senha<input id="senha2" type="password" autocomplete="new-password"></label>
 <label id="resp" hidden>E-mail do responsável<input id="emailr" type="email"></label>
 </div>
