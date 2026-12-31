@@ -88,7 +88,7 @@ main:has(#jogo[style*=grid]){max-width:none;padding:6px}
 <label>Usuário<input id="user" maxlength="20" autocomplete="off"></label>
 <label>E-mail<input id="email" type="email" autocomplete="off"></label>
 <label>Data de nascimento<input id="nasc" type="date"></label>
-<label>Senha (mínimo 8)<input id="senha" type="password" autocomplete="new-password"></label>
+<label>Senha (8+, com maiúscula, minúscula, número e símbolo)<input id="senha" type="password" autocomplete="new-password"></label>
 <label>Repita a senha<input id="senha2" type="password" autocomplete="new-password"></label>
 <label id="resp" hidden>E-mail do responsável<input id="emailr" type="email"></label>
 </div>
@@ -632,17 +632,20 @@ $('sugerir').onclick=()=>{const[p,f]=NOMES[$('raca').value],um=l=>l[d(l.length)-
 $('nasc').onchange=()=>{$('resp').hidden=!(idade()<18);$('class14').hidden=!(idade()>=0&&idade()<14)};
 document.querySelectorAll('.soc').forEach(b=>b.onclick=()=>$('aviso').textContent='O login com '+b.dataset.n+' ainda não está ativo: exige servidor e registro do jogo na '+b.dataset.n+'. Use o cadastro abaixo.');
 $('cadastrar').onclick=()=>{const v=id=>$(id).value.trim(),mail=x=>/^\S+@\S+\.\S+$/.test(x),a=idade();
- const erro=v('user').length<3?'O usuário precisa de 3 caracteres ou mais.':!mail(v('email'))?'Informe um e-mail válido.':!(a>=0&&a<120)?'Informe sua data de nascimento.':a<12?'Menores de 12 anos precisam que um responsável faça o cadastro.':$('senha').value.length<8?'A senha precisa de 8 caracteres ou mais.':$('senha').value!=$('senha2').value?'As senhas não são iguais.':a<18&&(!mail(v('emailr'))||v('emailr')==v('email'))?'Informe o e-mail do responsável, diferente do seu.':!$('termos').checked?'Aceite os termos para continuar.':'';
+ const erro=v('user').length<3?'O usuário precisa de 3 caracteres ou mais.':!mail(v('email'))?'Informe um e-mail válido.':!(a>=0&&a<120)?'Informe sua data de nascimento.':a<12?'Menores de 12 anos precisam que um responsável faça o cadastro.':faltaNaSenha($('senha').value)?'A senha precisa de: '+faltaNaSenha($('senha').value)+'.':$('senha').value!=$('senha2').value?'As senhas não são iguais.':a<18&&(!mail(v('emailr'))||v('emailr')==v('email'))?'Informe o e-mail do responsável, diferente do seu.':!$('termos').checked?'Aceite os termos para continuar.':'';
  if(erro){$('aviso').textContent=erro;$('aviso').scrollIntoView({block:'center'});return}
  const u=v('user'),k=u.toLocaleLowerCase(),c=contas();
  if(c[k]?.senha){$('aviso').textContent='Esse usuário já existe. Use "Já tenho conta".';return}
  const sal=String(crypto.getRandomValues(new Uint32Array(2)));
  cifrar($('senha').value,sal).then(senha=>{c[k]={usuario:u,personagens:c[k]?.personagens||[],sal,senha};gravar(c);$('senha').value=$('senha2').value='';entrar(u)})};
+// Regra de senha: devolve o que falta (vazio = senha aceita).
+function faltaNaSenha(s){return[[s.length>=8,'8 caracteres ou mais'],[/\p{Lu}/u.test(s),'uma letra maiúscula'],[/\p{Ll}/u.test(s),'uma letra minúscula'],[/\d/.test(s),'um número'],[/[^\p{L}\p{N}\s]/u.test(s),'um caractere especial (ex.: ! @ # $)']].filter(([ok])=>!ok).map(([,t])=>t).join(', ')}
 async function cifrar(senha,sal){const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(senha),'PBKDF2',false,['deriveBits']);
  return String(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode(sal),iterations:100000},k,256)))}
 $('logar').onclick=async()=>{const c=contas(),a=c[$('luser').value.trim().toLocaleLowerCase()],senha=$('lsenha').value,falha=t=>$('lerro').textContent=t;
  if(!a)return falha('Conta não encontrada neste navegador. Faça o cadastro abaixo.');
  if(senha.length<8)return falha('Usuário ou senha incorretos.');
+ if(!a.senha&&faltaNaSenha(senha))return falha('Crie uma senha com: '+faltaNaSenha(senha)+'.');
  if(!a.senha){a.sal=String(crypto.getRandomValues(new Uint32Array(2)));a.senha=await cifrar(senha,a.sal);gravar(c)}
  else if(await cifrar(senha,a.sal)!=a.senha)return falha('Usuário ou senha incorretos.');
  $('lsenha').value='';falha('');entrar(a.usuario)};
